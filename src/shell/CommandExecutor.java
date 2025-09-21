@@ -7,20 +7,28 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import shell.commands.*;
+import shell.errors.*;
 
 public class CommandExecutor {
+
+    Config config;
 
     private static final Map<String, Command> commands = new HashMap<>();
     private static final Pattern ENV_VAR_PATTERN = Pattern.compile("\\$([A-Za-z_][A-Za-z0-9_]*)");
 
-    // Добавление всех комманд
-    static {
+    public CommandExecutor(Config config) {
+        this.config = config;
+
+        // Добавление всех комманд
         commands.put("ls", new CommandLs());
         commands.put("cd", new CommandCd());
         commands.put("exit", new CommandExit());
+        commands.put("conf-dump", new CommandConfDump(config));
     }
 
-    public void execute(String command) {
+    public void execute(String command)
+            throws UnknownEnvVarException, UnknownEnvVarException {
+
         String[] parser = command.split("\\s+", 2);
         String comm = parser[0];
 
@@ -40,15 +48,11 @@ public class CommandExecutor {
             CommandExecutor.commands.get(comm).execute(commArgs);
 
         } else {
-            System.out.println("Неизвестная команда " + comm);
+            throw new UnknownCommandException(comm);
         }
     }
 
-    public static String parseEnvVar(String line) {
-        if (line == null) {
-            return null;
-        }
-
+    public String parseEnvVar(String line) throws UnknownEnvVarException {
         Matcher matcher = ENV_VAR_PATTERN.matcher(line);
         StringBuilder result = new StringBuilder();
 
@@ -56,8 +60,7 @@ public class CommandExecutor {
             String varValue = System.getenv(matcher.group(1));
 
             if (varValue == null) {
-                System.err.println("Неизвестная переменная окружения " + matcher.group(0));
-                return null;
+                throw new UnknownEnvVarException(matcher.group(0));
             }
 
             matcher.appendReplacement(result, Matcher.quoteReplacement(varValue));

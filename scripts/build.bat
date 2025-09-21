@@ -14,4 +14,4 @@ call "%~dp0win\build-jre.bat"
 
 echo.
 echo Запуск out\Emulator.jar...
-call "%~dp0win\run-jre.bat"
+call "%~dp0win\run-jre.bat" %*

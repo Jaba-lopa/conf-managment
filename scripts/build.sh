@@ -13,4 +13,4 @@ echo "🧩 Сборка jre..."
 
 echo ""
 echo "🚀 Запуск out/Emulator.jar..."
-./bash/run-jre.sh
+./bash/run-jre.sh "$@"

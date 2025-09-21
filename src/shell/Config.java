@@ -1,0 +1,49 @@
+package shell;
+
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+public class Config {
+
+    private Path vfsPath;
+    private Path scriptPath;
+
+    private Config(Path vfsPath, Path scriptPath) {
+        this.vfsPath = vfsPath;
+        this.scriptPath = scriptPath;
+    }
+
+    public static Config fromArgs(String[] args) {
+        Path vfsPath = null;
+        Path scriptPath = null;
+
+        for (String arg : args) {
+            if (arg.startsWith("--vfs=")) {
+                vfsPath = Paths.get(arg.substring(6));
+
+            } else if (arg.startsWith("--script=")) {
+                scriptPath = Paths.get(arg.substring(9));
+            }
+        }
+
+        return new Config(vfsPath, scriptPath);
+    }
+
+    // VFS
+    public Path getVfsPath() {
+        return vfsPath;
+    }
+
+    // Startup script
+    public Path getScriptPath() {
+        return scriptPath;
+    }
+
+    // Conf-dump
+    public void dump() {
+        System.out.println("VFS = " + (vfsPath == null ? "null" : vfsPath.toAbsolutePath().normalize()));
+        System.out.println();
+        System.out.println("STARTUP_SCRIPT = " + (scriptPath == null ? "null" : scriptPath.toAbsolutePath().normalize()));
+        System.out.println();
+    }
+};

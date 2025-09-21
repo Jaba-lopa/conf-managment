@@ -1,26 +1,57 @@
 package shell;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Scanner;
 
 public class Shell {
 
     private CommandExecutor commandExecutor;
+    private Config config;
 
-    public Shell() {
-        this.commandExecutor = new CommandExecutor();
+    private final String commandPromt = generatePromt();
+
+    public Shell(Config config) {
+        this.config = config;
+        this.commandExecutor = new CommandExecutor(config);
     }
 
-    public void run() {
-        String user_login = System.getenv("USERNAME");
-        String user_platform = System.getenv("COMPUTERNAME");
+    private String generatePromt() {
+        String username;
+        String hostname;
 
-        String command_prompt = user_login + "@" + user_platform + ":~$ ";
+        String os = System.getProperty("os.name").toLowerCase();
 
+        if (os.contains("win")) {
+            username = System.getenv("USERNAME");
+            hostname = System.getenv("COMPUTERNAME");
+
+        } else {
+            username = System.getenv("USER");
+            hostname = System.getenv("HOSTNAME");
+        }
+
+        if (username == null || username.trim().isEmpty()) {
+            username = "admin";
+        }
+        if (hostname == null || hostname.trim().isEmpty()) {
+            hostname = "localhost";
+        }
+
+        return username + "@" + hostname + ":~$ ";
+    }
+
+    public void runInteractive() {
         // Чтение команд с консоли
         Scanner scanner = new Scanner(System.in, "UTF-8");
 
         while (true) {
-            System.out.print(command_prompt);
+            System.out.print(commandPromt);
 
             String line = scanner.nextLine().trim();
 
@@ -28,7 +59,61 @@ public class Shell {
                 continue;
             }
 
-            commandExecutor.execute(line);
+            try {
+                commandExecutor.execute(line);
+
+            } catch (RuntimeException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+
+    public void runStartupScript() {
+        List<String> scriptLines = readScriptLines();
+
+        // Произошла какая-то ошибка при попытке чтения файла
+        if (scriptLines == null) {
+            return;
+        }
+
+        executeScriptLines(scriptLines);
+    }
+
+    private List<String> readScriptLines() {
+        Path path = config.getScriptPath();
+
+        try {
+            return Files.readAllLines(path, StandardCharsets.UTF_8);
+
+        } catch (NoSuchFileException noSuchFule) {
+            System.out.println("Файл не найден: " + noSuchFule.getMessage());
+            return null;
+
+        } catch (InvalidPathException invalidPath) {
+            System.out.println("Некорректный путь: " + invalidPath.getMessage());
+            return null;
+
+        } catch (IOException e) {
+            System.out.println("Ошибка ввода-вывода файла: " + e.getMessage());
+            return null;
+        }
+    }
+
+    private void executeScriptLines(List<String> scriptLines) {
+        for (String scriptLine : scriptLines) {
+            scriptLine = scriptLine.trim();
+
+            if (scriptLine.isEmpty()) {
+                continue;
+            }
+
+            try {
+                System.out.println(commandPromt + scriptLine);
+                commandExecutor.execute(scriptLine);
+
+            } catch (Exception e) {
+                // Эмулятор не должен отображать ошибочные строки скрипта запуска на экране
+            }
         }
     }
 };

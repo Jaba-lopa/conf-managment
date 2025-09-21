@@ -9,7 +9,6 @@ pause_if_interactive() {
     fi
 }
 
-# Аргументы
 version="1.0.0"
 jarName="Emulator.jar"
 
@@ -37,14 +36,8 @@ jreDir="$projectRoot/jre"
 zipFile="$projectRoot/dist/${appName}-v${version}.zip"
 tarFile="$projectRoot/dist/${appName}-v${version}.tar.gz"
 
-# Цвета
-GREEN="\033[0;32m"
 RED="\033[0;31m"
-YELLOW="\033[1;33m"
 NC="\033[0m"
-
-# Проверки
-echo -e "${YELLOW}Проверка файлов...${NC}"
 
 if [ ! -f "$jarFile" ]; then
     echo -e "${RED}Не найден jar-файл: $jarFile${NC}"
@@ -59,7 +52,6 @@ if [ ! -d "$jreDir" ]; then
 fi
 
 # Подготовка директории
-echo -e "${YELLOW}Подготовка дистрибутива...${NC}"
 rm -rf "$distDir"
 mkdir -p "$distDir"
 
@@ -95,15 +87,18 @@ if errorlevel 1 (
 )
 EOF
 
-echo -e "${GREEN}Дистрибутив собран: $distDir${NC}"
+echo -e "Дистрибутив собран: $distDir"
+
+# Копирование папки test/
+cp -r "$projectRoot/src/resources/test/" "$distDir"
+echo -e "Директория test/ перенесена в дистрибутив"
 
 # Архивация
-echo -e "${YELLOW}Архивация...${NC}"
 rm -f "$zipFile" "$tarFile"
 
 if command -v zip &> /dev/null; then
     (cd "$projectRoot/dist" && zip -r "$(basename "$zipFile")" "$(basename "$distDir")" >/dev/null)
-    echo -e "${GREEN}ZIP архив создан: $zipFile${NC}"
+    echo -e "ZIP архив создан: $zipFile"
 
 elif command -v powershell &> /dev/null || command -v powershell.exe &> /dev/null || command -v pwsh &> /dev/null; then
     if command -v pwsh &> /dev/null; then
@@ -123,7 +118,7 @@ elif command -v powershell &> /dev/null || command -v powershell.exe &> /dev/nul
     fi
 
     "$PS_CMD" -NoLogo -NoProfile -Command "Compress-Archive -Force -Path '$winDistDir/*' -DestinationPath '$winZipFile'"
-    echo -e "${GREEN}ZIP архив создан (через PowerShell): $zipFile${NC}"
+    echo -e "ZIP архив создан (через PowerShell): $zipFile"
 
 else
     echo -e "${RED}Нет zip-утилиты и PowerShell. ZIP не создан.${NC}"
@@ -131,7 +126,7 @@ fi
 
 if command -v tar &> /dev/null; then
     tar -czf "$tarFile" -C "$projectRoot/dist" "$(basename "$distDir")"
-    echo -e "${GREEN}TAR.GZ архив создан: $tarFile${NC}"
+    echo -e "TAR.GZ архив создан: $tarFile"
 fi
 
 # Завершение
