@@ -1,6 +1,7 @@
 *.sh text eol=lf
-
 *.bat text eol=crlf
 
-# Остальные текстовые файлы
+*.zip binary
+
+# Остальные файлы
 * text=auto

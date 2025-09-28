@@ -5,12 +5,14 @@ import java.nio.file.Paths;
 
 public class Config {
 
-    private Path vfsPath;
-    private Path scriptPath;
+    private final Path vfsPath;
+    private final VirtualFileSystem vfs;
+    private final Path scriptPath;
 
     private Config(Path vfsPath, Path scriptPath) {
         this.vfsPath = vfsPath;
         this.scriptPath = scriptPath;
+        this.vfs = VirtualFileSystem.fromZipFile(vfsPath);
     }
 
     public static Config fromArgs(String[] args) {

@@ -11,8 +11,8 @@ import java.util.Scanner;
 
 public class Shell {
 
-    private CommandExecutor commandExecutor;
-    private Config config;
+    private final CommandExecutor commandExecutor;
+    private final Config config;
 
     private final String commandPromt = generatePromt();
 
@@ -86,15 +86,15 @@ public class Shell {
             return Files.readAllLines(path, StandardCharsets.UTF_8);
 
         } catch (NoSuchFileException noSuchFule) {
-            System.out.println("Файл не найден: " + noSuchFule.getMessage());
+            System.out.println("Startup script not found: " + noSuchFule.getMessage());
             return null;
 
         } catch (InvalidPathException invalidPath) {
-            System.out.println("Некорректный путь: " + invalidPath.getMessage());
+            System.out.println("Invalid path: " + invalidPath.getMessage());
             return null;
 
         } catch (IOException e) {
-            System.out.println("Ошибка ввода-вывода файла: " + e.getMessage());
+            System.out.println("File I/O error: " + e.getMessage());
             return null;
         }
     }
