@@ -62,7 +62,7 @@ public class Shell {
             try {
                 commandExecutor.execute(line);
 
-            } catch (RuntimeException e) {
+            } catch (Exception e) {
                 System.out.println(e.getMessage());
             }
         }

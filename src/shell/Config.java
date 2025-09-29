@@ -21,10 +21,14 @@ public class Config {
 
         for (String arg : args) {
             if (arg.startsWith("--vfs=")) {
-                vfsPath = Paths.get(arg.substring(6));
+                vfsPath = arg.substring(6).trim().equals("")
+                        ? null
+                        : Paths.get(arg.substring(6));
 
             } else if (arg.startsWith("--script=")) {
-                scriptPath = Paths.get(arg.substring(9));
+                scriptPath = arg.substring(9).trim().equals("")
+                        ? null
+                        : Paths.get(arg.substring(9));
             }
         }
 
@@ -34,6 +38,10 @@ public class Config {
     // VFS
     public Path getVfsPath() {
         return vfsPath;
+    }
+
+    public VirtualFileSystem getVfs() {
+        return vfs;
     }
 
     // Startup script

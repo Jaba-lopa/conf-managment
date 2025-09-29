@@ -3,5 +3,7 @@
 
 *.zip binary
 
+*.b64 text
+
 # Остальные файлы
 * text=auto
