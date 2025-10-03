@@ -1,5 +1,6 @@
 package shell;
 
+import java.nio.file.NoSuchFileException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,14 +21,18 @@ public class CommandExecutor {
         this.config = config;
 
         // Добавление всех комманд
-        commands.put("ls", new CommandLs());
-        commands.put("cd", new CommandCd());
+        commands.put("ls", new CommandLs(config));
+        commands.put("cd", new CommandCd(config));
         commands.put("exit", new CommandExit());
         commands.put("conf-dump", new CommandConfDump(config));
+        commands.put("cal", new CommandCal());
+        commands.put("head", new CommandHead(config));
     }
 
     public void execute(String command)
-            throws UnknownEnvVarException, UnknownEnvVarException {
+            throws UnknownEnvVarException, UnknownEnvVarException, NotLoadedVFS,
+            TooManyArgumentsException, NotADirectoryException, NoSuchDirectoryException,
+            NoSuchFileException, NotAFileException, NoSuchFileOrDirectoryException {
 
         String[] parser = command.split("\\s+", 2);
         String comm = parser[0];
