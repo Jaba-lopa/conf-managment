@@ -2,6 +2,7 @@ package shell;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import shell.fs.VirtualFileSystem;
 
 public class Config {
 

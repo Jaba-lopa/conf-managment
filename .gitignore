@@ -1,3 +1,6 @@
 /out/
 /dist/
 /jre/
+
+# В e2e-tests
+e2e-tests/out/

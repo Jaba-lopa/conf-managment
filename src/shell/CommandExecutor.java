@@ -1,6 +1,5 @@
 package shell;
 
-import java.nio.file.NoSuchFileException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -8,7 +7,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import shell.commands.*;
-import shell.errors.*;
+import shell.errors.detailed.*;
+import shell.errors.simple.*;
 
 public class CommandExecutor {
 
@@ -27,34 +27,43 @@ public class CommandExecutor {
         commands.put("conf-dump", new CommandConfDump(config));
         commands.put("cal", new CommandCal());
         commands.put("head", new CommandHead(config));
+        commands.put("chown", new CommandChown(config));
+        commands.put("mkdir", new CommandMkDir(config));
     }
 
     public void execute(String command)
-            throws UnknownEnvVarException, UnknownEnvVarException, NotLoadedVFS,
-            TooManyArgumentsException, NotADirectoryException, NoSuchDirectoryException,
-            NoSuchFileException, NotAFileException, NoSuchFileOrDirectoryException {
+            throws UnknownEnvVarException, NotLoadedVFS, TooManyArgumentsException,
+            NotADirectoryException, NoSuchDirectoryException,
+            NotAFileException, NoSuchFileOrDirectoryException, InvalidOptionException,
+            AlreadyExistException, UnknownCommandException {
 
         String[] parser = command.split("\\s+", 2);
         String comm = parser[0];
 
-        String commArgsLine = parser.length > 1
-                ? parseEnvVar(parser[1])
-                : "";
+        try {
+            String commArgsLine = parser.length > 1
+                    ? parseEnvVar(parser[1])
+                    : "";
 
-        if (commArgsLine == null) {
-            return;
+            if (commArgsLine == null) {
+                return;
+            }
+
+            String[] commArgs = commArgsLine.equals("")
+                    ? new String[0]
+                    : parseCommandArgs(commArgsLine);
+
+            if (CommandExecutor.commands.containsKey(comm)) {
+                CommandExecutor.commands.get(comm).execute(commArgs);
+
+            } else {
+                throw new UnknownCommandException(comm, "");
+            }
+
+        } catch (UnknownEnvVarException e) {
+            throw new UnknownEnvVarException(comm, e.getMessage(), "");
         }
 
-        String[] commArgs = commArgsLine.equals("")
-                ? new String[0]
-                : parseCommandArgs(commArgsLine);
-
-        if (CommandExecutor.commands.containsKey(comm)) {
-            CommandExecutor.commands.get(comm).execute(commArgs);
-
-        } else {
-            throw new UnknownCommandException(comm);
-        }
     }
 
     public String parseEnvVar(String line) throws UnknownEnvVarException {
@@ -65,7 +74,7 @@ public class CommandExecutor {
             String varValue = System.getenv(matcher.group(1));
 
             if (varValue == null) {
-                throw new UnknownEnvVarException(matcher.group(0));
+                throw new UnknownEnvVarException("", "", matcher.group(0));
             }
 
             matcher.appendReplacement(result, Matcher.quoteReplacement(varValue));

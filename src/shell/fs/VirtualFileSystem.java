@@ -1,14 +1,14 @@
-package shell;
+package shell.fs;
 
 import java.io.ByteArrayOutputStream;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -16,16 +16,14 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
-import shell.errors.NoSuchDirectoryException;
-import shell.errors.NoSuchFileOrDirectoryException;
-import shell.errors.NotADirectoryException;
-import shell.errors.NotAFileException;
+import shell.errors.detailed.*;
 
 public class VirtualFileSystem {
 
     private final String zipPath;
-    private final Map<String, byte[]> files = new HashMap<>();
-    private final Map<String, Boolean> directoryTree = new HashMap<>();
+
+    private final Map<String, VfsEntry> directoryTree = new HashMap<>();
+
     private String currentPath = "/";
 
     private VirtualFileSystem(Path zipPath) throws IOException {
@@ -44,7 +42,7 @@ public class VirtualFileSystem {
             return virtualFileSystem;
 
         } catch (IOException ioe) {
-            System.out.println(ioe.getMessage());
+            System.err.println(ioe.getMessage());
             return null;
         }
     }
@@ -62,7 +60,7 @@ public class VirtualFileSystem {
                         zipEntry.getName(), getNameWithoutExtension(zipPath));
 
                 if (zipEntry.isDirectory()) {
-                    directoryTree.put(filePath, true);
+                    directoryTree.put(filePath, new VfsDirectory(filePath));
 
                 } else {
                     byte[] content = readFileContent(zis);
@@ -101,10 +99,41 @@ public class VirtualFileSystem {
                 })
                 .map(entry -> {
                     String target = entry.getKey().substring(normalized.length());
-                    boolean isDir = entry.getValue();
-                    return isDir ? target + "/" : target;
+                    return entry.getValue().isDirectory() ? target + "/" : target;
                 })
                 .sorted()
+                .collect(Collectors.toList());
+    }
+
+    public List<String> listDirectoryLong(String path) {
+        if (path == null) {
+            path = currentPath;
+        }
+
+        String normalizedPath = path; // путь должен оканчиваться слэшем
+        if (!normalizedPath.endsWith("/")) {
+            normalizedPath += "/";
+        }
+
+        String normalized = normalizedPath;
+
+        return directoryTree.entrySet().stream()
+                .filter(entry -> {
+                    String key = entry.getKey();
+                    return key.startsWith(normalized)
+                            && key.substring(normalized.length()).indexOf('/') == -1;
+                })
+                .map(entry -> {
+                    VfsEntry vfsEntry = entry.getValue();
+                    String owner = vfsEntry.getOwner();
+                    String type = vfsEntry.isDirectory() ? "Directory" : "File";
+                    String vfsName = entry.getKey().substring(normalized.length());
+                    return "%12s  %-9s  %s".formatted(owner, type, entry.getValue().isDirectory() ? vfsName + "/" : vfsName);
+                })
+                .sorted(Comparator.comparing(record -> {
+                    String[] parts = record.trim().split("\\s+");
+                    return parts.length == 3 ? parts[2] : record;
+                }))
                 .collect(Collectors.toList());
     }
 
@@ -122,47 +151,78 @@ public class VirtualFileSystem {
         }
 
         if (directoryTree.get(targetPath) == null) {
-            throw new NoSuchDirectoryException();
+            throw new NoSuchDirectoryException("", "", targetPath);
         }
 
-        if (directoryTree.get(targetPath)) {
+        if (directoryTree.get(targetPath).isDirectory()) {
             currentPath = targetPath;
 
         } else {
-            throw new NotADirectoryException();
+            throw new NotADirectoryException("", "", targetPath);
         }
     }
 
     public String getFileByPath(String path)
-            throws NoSuchFileException, NotAFileException, NoSuchFileOrDirectoryException {
+            throws NotAFileException, NoSuchFileOrDirectoryException {
         if (path == null) {
             path = currentPath;
         }
         String normalized = getAbsoluteNormalizedPath(path);
 
-        if (directoryTree.get(normalized) == null) {
-            throw new NoSuchFileOrDirectoryException();
+        if (!directoryTree.containsKey(normalized)) {
+            throw new NoSuchFileOrDirectoryException("", "", normalized);
         }
 
-        if (directoryTree.get(normalized) == true) {
-            throw new NotAFileException();
+        if (directoryTree.get(normalized).isDirectory()) {
+            throw new NotAFileException("", "", normalized);
         }
 
         return normalized;
     }
 
     public byte[] getFileContentByPath(String path)
-            throws NoSuchFileException, NotAFileException, NotAFileException,
+            throws NotAFileException, NotAFileException,
             NoSuchFileOrDirectoryException {
 
         String absPath = getFileByPath(path);
-        return files.get(absPath);
+
+        return ((VfsFile) directoryTree.get(absPath)).getContent();
+    }
+
+    public void changeOwnerByPath(String newOwner, String path)
+            throws NoSuchFileOrDirectoryException {
+
+        if (newOwner.length() < 1) {
+            return;
+        }
+
+        String normalized = getAbsoluteNormalizedPath(path);
+
+        if (!directoryTree.containsKey(normalized)) {
+            throw new NoSuchFileOrDirectoryException("", "", normalized);
+        }
+
+        directoryTree.get(normalized).changeOwner(newOwner);
+    }
+
+    public void createDirectory(String path) throws AlreadyExistException, NoSuchDirectoryException {
+        String normalize = getAbsoluteNormalizedPath(path);
+
+        if (normalize.equals("/") || directoryTree.containsKey(normalize)) {
+            throw new AlreadyExistException("", "", normalize);
+        }
+
+        if (!parentExists(normalize)) {
+            throw new NoSuchDirectoryException("", "", getAbsParentByPath(normalize));
+        }
+
+        directoryTree.put(normalize, new VfsDirectory(normalize));
     }
 
     // Вспомогательные методы
-    private void validateZipPath(Path zipPath) throws IOException {
+    private void validateZipPath(Path zipPath) throws NoSuchFileException {
         if (!Files.exists(zipPath)) {
-            throw new FileNotFoundException("VFS not found " + zipPath.toString());
+            throw new NoSuchFileException("vfs not loaded: " + zipPath.toString());
         }
     }
 
@@ -190,8 +250,7 @@ public class VirtualFileSystem {
     }
 
     private void registerFile(String filePath, byte[] content) {
-        files.put(filePath, content);
-        directoryTree.put(filePath, false);
+        directoryTree.put(filePath, new VfsFile(filePath, content));
     }
 
     private byte[] readFileContent(ZipInputStream zis) throws IOException {
@@ -246,5 +305,29 @@ public class VirtualFileSystem {
         }
 
         return result.toString();
+    }
+
+    private String getAbsParentByPath(String normalized) {
+        int index = normalized.lastIndexOf("/");
+
+        if (index == -1 || index == 0) {
+            return "/";
+        }
+
+        String parent = normalized.substring(0, index);
+
+        return parent;
+    }
+
+    private boolean parentExists(String normalized) {
+        int index = normalized.lastIndexOf("/");
+
+        if (index == -1) {
+            return false;
+        }
+
+        String parent = index == 0 ? "/" : normalized.substring(0, index);
+
+        return parent.equals("/") || directoryTree.containsKey(parent);
     }
 }
