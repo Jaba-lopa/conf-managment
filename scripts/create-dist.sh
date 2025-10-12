@@ -93,6 +93,35 @@ echo -e "Дистрибутив собран: $distDir"
 cp -r "$projectRoot/src/resources/test/" "$distDir"
 echo -e "Директория test/ перенесена в дистрибутив"
 
+# Копирование папки e2e-test/
+mkdir -p "$distDir/e2e-tests/"
+mkdir -p "$distDir/e2e-tests/out/"
+cp "$projectRoot/e2e-tests/out/ShellSystemTester.jar" "$distDir/e2e-tests/out/ShellSystemTester.jar"
+
+cat > "$distDir/e2e-tests/e2e-tests.run.sh" << 'EOF'
+#!/bin/bash
+
+projectDir="../"
+
+"$projectDir/jre/bin/java" -jar "$projectDir/e2e-tests/out/ShellSystemTester.jar" \
+    "$projectDir\\jre\\" \
+    "$projectDir\\Emulator.jar" \
+    "--vfs=resources\\complex.zip" \
+    "--script=resources\\startup.sh"
+
+if [ $? -ne 0 ]; then
+    read -p "Нажмите Enter для выхода..."
+    exit 1
+fi
+
+read -p "Нажмите Enter для выхода..."
+EOF
+chmod +x "$distDir/e2e-tests/e2e-tests.run.sh"
+
+cp -r "$projectRoot/e2e-tests/resources/" "$distDir/e2e-tests/"
+
+echo -e "Директория e2e-tests/ перенесена в дистрибутив"
+
 # Архивация
 rm -f "$zipFile" "$tarFile"
 

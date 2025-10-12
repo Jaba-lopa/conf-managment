@@ -52,6 +52,7 @@ public class Shell {
 
         while (true) {
             System.out.print(commandPromt);
+            System.out.flush();
 
             String line = scanner.nextLine().trim();
 
@@ -63,7 +64,7 @@ public class Shell {
                 commandExecutor.execute(line);
 
             } catch (Exception e) {
-                System.out.println(e.getMessage());
+                System.err.println(e);
             }
         }
     }
@@ -86,15 +87,15 @@ public class Shell {
             return Files.readAllLines(path, StandardCharsets.UTF_8);
 
         } catch (NoSuchFileException noSuchFule) {
-            System.out.println("Startup script not found: " + noSuchFule.getMessage());
+            System.err.println("Startup script not found: " + noSuchFule.getMessage());
             return null;
 
         } catch (InvalidPathException invalidPath) {
-            System.out.println("Invalid path: " + invalidPath.getMessage());
+            System.err.println("Invalid path: " + invalidPath.getMessage());
             return null;
 
         } catch (IOException e) {
-            System.out.println("File I/O error: " + e.getMessage());
+            System.err.println("File I/O error: " + e.getMessage());
             return null;
         }
     }

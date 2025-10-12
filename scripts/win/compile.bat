@@ -18,7 +18,7 @@ if exist "%outDir%\classes" (
 
 mkdir "%outDir%\classes" 2>nul
 
-javac -encoding UTF-8 -d "%outDir%\classes" "%srcDir%\shell\*.java" "%srcDir%\shell\commands\*.java" "%srcDir%\shell\errors\*.java"
+javac -encoding UTF-8 -d "%outDir%\classes" "%srcDir%\shell\*.java" "%srcDir%\shell\commands\*.java" "%srcDir%\shell\errors\*.java" "%srcDir%\shell\fs\*.java" "%srcDir%\shell\errors\simple\*.java" "%srcDir%\shell\errors\detailed\*.java"
 
 if %errorlevel% neq 0 (
     echo Ошибка компиляции

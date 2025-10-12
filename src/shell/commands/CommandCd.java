@@ -1,8 +1,11 @@
 package shell.commands;
 
 import shell.Config;
-import shell.VirtualFileSystem;
-import shell.errors.*;
+import shell.errors.detailed.NoSuchDirectoryException;
+import shell.errors.detailed.NotADirectoryException;
+import shell.errors.simple.NotLoadedVFS;
+import shell.errors.simple.TooManyArgumentsException;
+import shell.fs.VirtualFileSystem;
 
 public class CommandCd extends Command {
 
@@ -19,11 +22,11 @@ public class CommandCd extends Command {
         VirtualFileSystem vfs = config.getVfs();
 
         if (vfs == null) {
-            throw new NotLoadedVFS("cd");
+            throw new NotLoadedVFS("cd", "");
         }
 
         if (args.length > 1) {
-            throw new TooManyArgumentsException("cd");
+            throw new TooManyArgumentsException("cd", "");
         }
 
         String targetPath = args.length == 0 ? "/" : args[0];
@@ -33,10 +36,10 @@ public class CommandCd extends Command {
             return true;
 
         } catch (NotADirectoryException e) {
-            throw new NotADirectoryException("cd");
+            throw new NotADirectoryException("cd", "", e.getDetail());
 
         } catch (NoSuchDirectoryException e) {
-            throw new NoSuchDirectoryException("cd");
+            throw new NoSuchDirectoryException("cd", "", e.getDetail());
         }
 
     }

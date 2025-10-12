@@ -16,10 +16,12 @@
 ### Реализованные команды:
 
 - `exit` - завершает работу программы
-- `ls` - выводит на экран список файлов и папок внутри текущей директории
+- `ls [ОПЦИЯ]` - выводит на экран список файлов и папок внутри текущей директории, поддерживает опцию -l для вывода полной информации
 - `cd [ПУТЬ]` - изменяет текущую рабочую директорию
 - `head [ПУТЬ]` - выводит на экран первые 10 строк файла
 - `cal` - выводит на экран календарь на текущий месяц
+- `chown [ВЛАДЕЛЕЦ] [ПУТИ]` - изменяет владельца файла/директории
+- `mkdir [ПУТИ]` - создаёт новую директорию
 
 ## Описание команд для сборки проекта
 
@@ -45,6 +47,12 @@
 - тестовые стартовые скрипты внутри папки **startup/**;
 - тестовые .zip архивы VFS.
 
+Папка e2e-tests/ содержит:
+
+- .jar файл программы-тестера;
+- vfs и стартовый скрипт внутри resources/;
+- скрипт запуска e2e-тестирования.
+
 ### Генерация дистрибутива
 
 Для создания дистрибутива необходимо запустить скрипт **create-dist.sh**. Есть возможность указать конкретную версию дистрибутива при помощи флага **--version**.
@@ -58,6 +66,14 @@ jre/bin/java -jar Emulator.jar --script=./script/run-1.sh
 jre/bin/java -jar Emulator.jar --vfs=./vfs/medium.zip
 
 jre/bin/java -jar Emulator.jar --vfs=./vfs/complex.zip --script=./script/run-2.sh
+
+## Системное / E2E тестирование
+
+Добавлены 3 сценария тестирования работы **всей программы**:
+
+- --vfs=e2e-tests/resources/complex.zip
+- --vfs=e2e-tests/resources/complex.zip --script=e2e-tests/resources/startup.sh
+- --script=e2e-tests/resources/startup.sh
 
 ## Примеры использования
 
@@ -90,7 +106,9 @@ cd fakePath/
 cd ././/src/./main///java
 cal
 cd
-ls
+mkdir test1
+chown admin src docs test2 readme.md
+ls -l
 head readme
 head encryptedBase64.b64
 exit
@@ -104,21 +122,23 @@ encryptedBase64.b64
 readme.md
 scripts/
 src/
-cd: no such directory
-    SEPTEMBER 2025
+cd: no such directory: /fakePath
+    OCTOBER 2025
 Mo Tu We Th Fr Sa Su
- 1  2  3  4  5  6  7
- 8  9 10 11 12 13 14
-15 16 17 18 19 20 21
-22 23 24 25 26 27 28
-29 30
+       1  2  3  4  5
+ 6  7  8  9 10 11 12
+13 14 15 16 17 18 19
+20 21 22 23 24 25 26
+27 28 29 30 31
 
-docs/
-encryptedBase64.b64
-readme.md
-scripts/
-src/
-head: no such file or directory
+chown: no such file or directory: /test2
+       admin  Directory  docs/
+        root  File       encryptedBase64.b64
+        root  File       readme.md
+        root  Directory  scripts/
+       admin  Directory  src/
+        root  Directory  test1/
+head: no such file or directory: /readme
 Some text in Base64 format
 1 2 3 4 5 6
 3)
